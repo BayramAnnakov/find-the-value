@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Найдите ценность — обзор пилота за Q3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --cream:#FAF7F2; --mint:#E8F5F0; --blue:#E8EEF5;
+    --teal:#4AB0A0; --teal-deep:#2E8576; --coral:#E86B6B; --coral-deep:#C44E4E;
+    --ink:#23262B; --ink-soft:#4A4F57; --line:#E3DCD2; --line-soft:#EFE9E0;
+    --paper:#FFFFFF;
+    --shadow: 0 1px 2px rgba(35,38,43,.04), 0 8px 30px rgba(35,38,43,.07);
+    --shadow-lg: 0 30px 80px rgba(35,38,43,.16);
+    --serif:'Fraunces', Georgia, serif;
+    --sans:'Inter', -apple-system, system-ui, sans-serif;
+    --mono:'JetBrains Mono', ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--sans); color:var(--ink); background:var(--cream);
+    -webkit-font-smoothing:antialiased; line-height:1.5;
+    background-image:
+      radial-gradient(1200px 600px at 12% -10%, rgba(232,245,240,.6), transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, rgba(232,238,245,.5), transparent 55%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:34px 28px 120px;}
+  .mono{font-family:var(--mono); font-feature-settings:"tnum" 1; font-variant-numeric:tabular-nums;}
+  .serif{font-family:var(--serif);}
+
+  /* Progress rail */
+  .rail{
+    position:sticky; top:0; z-index:40; backdrop-filter:saturate(1.1) blur(6px);
+    background:rgba(250,247,242,.82); border-bottom:1px solid var(--line-soft);
+    margin:-34px -28px 0; padding:13px 28px;
+  }
+  .rail-inner{max-width:1080px; margin:0 auto; display:flex; align-items:center; gap:14px;}
+  .badge{
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--teal-deep); border:1px solid var(--teal); border-radius:999px; padding:4px 11px; white-space:nowrap;
+    background:rgba(74,176,160,.07);
+  }
+  .steps{display:flex; gap:7px; flex:1; flex-wrap:wrap;}
+  .step{
+    font-size:11.5px; color:var(--ink-soft); display:flex; align-items:center; gap:7px;
+    opacity:.45; transition:opacity .35s;
+  }
+  .step.active{opacity:1; color:var(--ink); font-weight:600;}
+  .step.done{opacity:.7;}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--line); transition:background .35s;}
+  .step.active .dot{background:var(--teal);}
+  .step.done .dot{background:var(--teal-deep);}
+
+  /* Acts */
+  .act{display:none; animation:rise .55s cubic-bezier(.16,.84,.34,1);}
+  .act.show{display:block;}
+  @keyframes rise{from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:translateY(0);}}
+
+  .kicker{
+    font-family:var(--mono); font-size:12px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--teal-deep); margin:0 0 14px;
+  }
+  h1.title{
+    font-family:var(--serif); font-weight:600; font-size:clamp(40px,6.6vw,76px); line-height:.98;
+    letter-spacing:-.02em; margin:0 0 18px; color:var(--ink);
+  }
+  h2{
+    font-family:var(--serif); font-weight:600; font-size:clamp(26px,3.6vw,40px); line-height:1.06;
+    letter-spacing:-.015em; margin:0 0 14px;
+  }
+  h3{font-family:var(--serif); font-weight:600; font-size:21px; margin:0 0 8px; letter-spacing:-.01em;}
+  p.lead{font-size:18.5px; line-height:1.6; color:var(--ink-soft); max-width:680px; margin:0 0 16px;}
+  p{font-size:15.5px; line-height:1.62; color:var(--ink-soft);}
+  .em{color:var(--ink); font-weight:600;}
+  .coral{color:var(--coral-deep);}
+  .teal{color:var(--teal-deep);}
+
+  /* Buttons */
+  .btn{
+    font-family:var(--sans); font-weight:600; font-size:15px; cursor:pointer;
+    border:none; border-radius:13px; padding:14px 26px; transition:transform .12s, box-shadow .2s, background .2s;
+    display:inline-flex; align-items:center; gap:10px;
+  }
+  .btn-primary{background:var(--ink); color:#fff; box-shadow:var(--shadow);}
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:var(--shadow-lg);}
+  .btn-primary:disabled{opacity:.32; cursor:not-allowed; transform:none; box-shadow:none;}
+  .btn-teal{background:var(--teal); color:#fff; box-shadow:0 8px 24px rgba(74,176,160,.32);}
+  .btn-teal:hover{transform:translateY(-2px); background:var(--teal-deep);}
+  .btn-ghost{background:transparent; color:var(--ink-soft); border:1px solid var(--line); }
+  .btn-ghost:hover{border-color:var(--ink-soft); color:var(--ink);}
+  .btn-row{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:26px;}
+
+  .arrow{font-size:17px; line-height:1;}
+
+  /* Cards / panels */
+  .panel{background:var(--paper); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow);}
+  .note{
+    border-left:3px solid var(--teal); background:var(--mint); border-radius:0 12px 12px 0;
+    padding:13px 16px; font-size:13.5px; color:var(--teal-deep); margin:18px 0; line-height:1.55;
+  }
+  .note.facilitator{
+    border-left-color:var(--ink); background:rgba(35,38,43,.045); color:var(--ink-soft);
+    font-family:var(--mono); font-size:12px; letter-spacing:.01em;
+  }
+  .ru{font-style:italic; color:var(--coral-deep); font-weight:500;}
+
+  /* ===== THE PACKET ===== */
+  .packet{
+    background:var(--paper); border-radius:22px; box-shadow:var(--shadow-lg);
+    border:1px solid var(--line); overflow:hidden; position:relative;
+  }
+  .packet-head{
+    padding:26px 30px 20px; border-bottom:1px solid var(--line-soft);
+    display:flex; justify-content:space-between; align-items:flex-start; gap:20px;
+    background:linear-gradient(180deg, #fff, #fcfaf6);
+  }
+  .packet-title{font-family:var(--serif); font-size:25px; font-weight:600; letter-spacing:-.01em; margin:0;}
+  .packet-sub{font-family:var(--mono); font-size:11.5px; letter-spacing:.04em; color:var(--ink-soft); margin-top:6px;}
+  .stamp{
+    font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+    border:1.5px dashed var(--coral); color:var(--coral-deep); border-radius:8px; padding:7px 11px;
+    transform:rotate(2.5deg); white-space:nowrap; line-height:1.3; text-align:center;
+  }
+  .stamp.funded{border-color:var(--teal); color:var(--teal-deep); border-style:solid;}
+
+  .packet-body{padding:24px 30px 28px;}
+  .narr{font-size:14.5px; color:var(--ink-soft); line-height:1.6; margin:0 0 22px;}
+  .narr .num{font-family:var(--mono); font-weight:600; color:var(--ink);}
+
+  .metrics{display:grid; grid-template-columns:repeat(3,1fr); gap:13px;}
+  @media(max-width:760px){.metrics{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:480px){.metrics{grid-template-columns:1fr;}}
+
+  .metric{
+    position:relative; border:1.5px solid var(--line); border-radius:14px; padding:15px 15px 14px;
+    background:#fff; cursor:pointer; transition:border-color .18s, box-shadow .18s, transform .12s, background .25s;
+    overflow:hidden;
+  }
+  .metric:hover{border-color:var(--teal); transform:translateY(-2px); box-shadow:var(--shadow);}
+  .metric.selected{border-color:var(--ink); box-shadow:0 0 0 3px rgba(35,38,43,.08);}
+  .metric.locked{cursor:default;}
+  .metric.locked:hover{transform:none; box-shadow:none; border-color:var(--line);}
+  .metric.locked.selected{border-color:var(--ink);}
+  .m-label{font-size:11.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft); font-weight:600; margin-bottom:7px;}
+  .m-value{font-family:var(--mono); font-size:27px; font-weight:600; color:var(--ink); line-height:1; letter-spacing:-.01em;}
+  .m-delta{font-family:var(--mono); font-size:12px; margin-top:6px; color:var(--ink-soft);}
+  .m-delta.flat{color:var(--ink-soft);}
+  .m-delta.bad{color:var(--coral-deep);}
+  .m-delta.good{color:var(--teal-deep);}
+  .pick-tag{
+    position:absolute; top:9px; right:10px; font-family:var(--mono); font-size:9.5px; letter-spacing:.08em;
+    text-transform:uppercase; color:#fff; background:var(--ink); border-radius:6px; padding:3px 7px;
+    opacity:0; transform:scale(.7); transition:opacity .2s, transform .2s;
+  }
+  .metric.selected .pick-tag{opacity:1; transform:scale(1);}
+
+  /* Reveal layer inside metric */
+  .reveal{
+    margin-top:12px; padding-top:11px; border-top:1px dashed var(--line);
+    font-size:12.5px; line-height:1.5; color:var(--teal-deep); font-weight:500;
+    max-height:0; opacity:0; overflow:hidden; transition:max-height .6s ease, opacity .5s ease, margin .4s, padding .4s;
+  }
+  .metric.revealed .reveal{max-height:240px; opacity:1;}
+  .reveal .rl{font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--teal); display:block; margin-bottom:4px;}
+  .metric.revealed{background:linear-gradient(180deg,#fff, #f3faf7);}
+  .metric.revealed.was-trap{background:linear-gradient(180deg,#fff,#fbf2f2);}
+  .metric.revealed.was-trap .reveal{color:var(--coral-deep);}
+  .metric.revealed.was-trap .reveal .rl{color:var(--coral);}
+
+  /* Prediction console */
+  .console{margin-top:26px; display:grid; grid-template-columns:1.1fr .9fr; gap:22px;}
+  @media(max-width:760px){.console{grid-template-columns:1fr;}}
+  .console-card{background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:22px 24px; box-shadow:var(--shadow);}
+  .qlabel{font-family:var(--serif); font-size:19px; font-weight:600; margin:0 0 4px;}
+  .qhint{font-size:13px; color:var(--ink-soft); margin:0 0 18px;}
+
+  .slider-val{font-family:var(--mono); font-size:46px; font-weight:700; line-height:1; letter-spacing:-.02em;}
+  .slider-val .of{font-size:18px; color:var(--ink-soft); font-weight:500;}
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:999px; margin:20px 0 6px;
+    background:linear-gradient(90deg, var(--coral) 0%, #e8c98f 50%, var(--teal) 100%); outline:none; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:26px; height:26px; border-radius:50%; background:#fff;
+    border:3px solid var(--ink); box-shadow:0 4px 12px rgba(35,38,43,.25); cursor:grab;
+  }
+  input[type=range]::-moz-range-thumb{width:26px; height:26px; border-radius:50%; background:#fff; border:3px solid var(--ink); cursor:grab;}
+  input[type=range]:disabled{opacity:.55; cursor:not-allowed;}
+  .scale-ends{display:flex; justify-content:space-between; font-size:11px; color:var(--ink-soft); font-family:var(--mono); letter-spacing:.03em;}
+
+  .pick-readout{
+    margin-top:18px; padding:13px 15px; border-radius:12px; background:var(--blue);
+    font-size:13.5px; color:var(--ink-soft); border:1px solid #d9e2ee; min-height:48px;
+  }
+  .pick-readout .picked{font-family:var(--mono); font-weight:600; color:var(--ink);}
+
+  .field{margin-top:16px;}
+  .field label{display:block; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft); font-weight:600; margin-bottom:6px;}
+  .field input[type=text], .field textarea{
+    width:100%; font-family:var(--sans); font-size:14.5px; color:var(--ink);
+    border:1px solid var(--line); border-radius:11px; padding:11px 13px; background:#fff; resize:vertical;
+  }
+  .field input[type=text]:focus, .field textarea:focus{outline:none; border-color:var(--teal); box-shadow:0 0 0 3px rgba(74,176,160,.15);}
+
+  .lock-msg{font-size:12.5px; color:var(--coral-deep); margin-top:12px; font-weight:500; display:flex; align-items:center; gap:7px;}
+
+  /* Verdict split */
+  .verdict{display:grid; grid-template-columns:1fr 1fr; gap:0; border-radius:20px; overflow:hidden; box-shadow:var(--shadow-lg); border:1px solid var(--line);}
+  @media(max-width:680px){.verdict{grid-template-columns:1fr;}}
+  .v-you{background:linear-gradient(180deg,#fdf3f3,#fbeaea); padding:30px 28px;}
+  .v-truth{background:linear-gradient(180deg,#eef9f5,#e3f5ee); padding:30px 28px;}
+  .v-head{font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; margin-bottom:12px;}
+  .v-you .v-head{color:var(--coral-deep);}
+  .v-truth .v-head{color:var(--teal-deep);}
+  .v-big{font-family:var(--serif); font-size:64px; font-weight:700; line-height:.9; letter-spacing:-.02em;}
+  .v-you .v-big{color:var(--coral-deep);}
+  .v-truth .v-big{color:var(--teal-deep);}
+  .v-cap{font-size:14px; margin-top:12px; line-height:1.5;}
+  .v-you .v-cap{color:#9a4848;}
+  .v-truth .v-cap{color:#2c6e62;}
+  .ledger{margin-top:18px; border-top:1px solid rgba(46,133,118,.25); padding-top:14px;}
+  .ledger-row{display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:5px 0; color:#2c6e62;}
+  .ledger-row .v{font-family:var(--mono); font-weight:600; white-space:nowrap;}
+  .ledger-total{border-top:1.5px solid rgba(46,133,118,.4); margin-top:8px; padding-top:9px; font-weight:700; color:var(--teal-deep);}
+
+  /* Twist */
+  .twist-graph{
+    margin:26px 0; padding:26px 26px 18px; background:linear-gradient(180deg,#fff,#fcfaf6);
+    border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow);
+  }
+  .tg-axis{display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; color:var(--ink-soft); letter-spacing:.05em; margin-bottom:6px;}
+  .tg-bars{display:flex; align-items:flex-end; gap:18px; height:170px; padding:0 4px;}
+  .tg-col{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; height:100%; justify-content:flex-end;}
+  .tg-stack{width:100%; max-width:90px; border-radius:8px 8px 0 0; position:relative; display:flex; flex-direction:column-reverse; overflow:hidden; transition:height .7s cubic-bezier(.2,.8,.3,1);}
+  .tg-visible{background:repeating-linear-gradient(45deg, #cfe9e2, #cfe9e2 6px, #c3e4dc 6px, #c3e4dc 12px); }
+  .tg-invisible{background:var(--coral); opacity:.9;}
+  .tg-cap{font-size:11.5px; color:var(--ink-soft); text-align:center; line-height:1.3; font-weight:500;}
+  .tg-legend{display:flex; gap:18px; margin-top:16px; flex-wrap:wrap; font-size:12px; color:var(--ink-soft);}
+  .tg-legend span{display:inline-flex; align-items:center; gap:7px;}
+  .sw{width:13px; height:13px; border-radius:3px; display:inline-block;}
+
+  /* Binding constraint */
+  .bc-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:8px;}
+  @media(max-width:680px){.bc-grid{grid-template-columns:1fr;}}
+  .bc-card{border:1px solid var(--line); border-radius:16px; padding:20px 20px; background:#fff; box-shadow:var(--shadow);}
+  .bc-card.rot{border-color:#f0cdcd; background:linear-gradient(180deg,#fff,#fdf4f4);}
+  .bc-card h3{font-size:18px;}
+  .bc-stat{font-family:var(--mono); font-size:13px; color:var(--coral-deep); font-weight:600; margin-top:10px; display:block;}
+  .bc-card.fix{border-color:#bfe6dc; background:linear-gradient(180deg,#fff,#f1faf7);}
+  .bc-card.fix .bc-stat{color:var(--teal-deep);}
+
+  /* One-pager builder */
+  .builder{display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:8px;}
+  @media(max-width:840px){.builder{grid-template-columns:1fr;}}
+  .build-form .field{margin-top:18px;}
+  .build-form .field:first-child{margin-top:0;}
+  .field .why{font-size:11.5px; color:var(--teal-deep); margin-top:5px; font-style:italic;}
+  .preview{
+    background:var(--paper); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow);
+    padding:26px 28px; position:sticky; top:74px; align-self:start;
+  }
+  .pv-head{display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line-soft); padding-bottom:12px; margin-bottom:14px;}
+  .pv-title{font-family:var(--serif); font-size:20px; font-weight:600;}
+  .pv-block{margin-bottom:14px;}
+  .pv-k{font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal-deep); margin-bottom:3px;}
+  .pv-v{font-size:14px; color:var(--ink); line-height:1.5; white-space:pre-wrap; min-height:18px;}
+  .pv-v.empty{color:#c2bbb0; font-style:italic;}
+
+  .checklist{margin-top:8px;}
+  .chk{display:flex; gap:10px; align-items:flex-start; font-size:13.5px; color:var(--ink-soft); padding:6px 0;}
+  .chk .box{width:18px; height:18px; border-radius:5px; border:2px solid var(--line); flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center; font-size:12px; color:#fff; transition:background .2s, border-color .2s;}
+  .chk.on .box{background:var(--teal); border-color:var(--teal);}
+  .chk.on{color:var(--ink);}
+
+  .foot{margin-top:30px; padding-top:22px; border-top:1px solid var(--line); font-size:13px; color:var(--ink-soft);}
+  .priv{display:inline-flex; align-items:center; gap:7px; font-family:var(--mono); font-size:11px; letter-spacing:.04em; color:var(--teal-deep); border:1px solid var(--teal); border-radius:999px; padding:4px 11px; background:rgba(74,176,160,.06);}
+
+  .big-stat{display:flex; gap:26px; flex-wrap:wrap; margin:20px 0 6px;}
+  .bs{flex:1; min-width:150px;}
+  .bs .n{font-family:var(--mono); font-size:34px; font-weight:700; color:var(--coral-deep); line-height:1; letter-spacing:-.01em;}
+  .bs .n.t{color:var(--teal-deep);}
+  .bs .l{font-size:12.5px; color:var(--ink-soft); margin-top:7px; line-height:1.4;}
+
+  .hl{background:linear-gradient(180deg,transparent 62%, rgba(74,176,160,.32) 62%); padding:0 2px;}
+  .hl-c{background:linear-gradient(180deg,transparent 62%, rgba(232,107,107,.3) 62%); padding:0 2px;}
+</style>
+</head>
+<body>
+<div class="rail">
+  <div class="rail-inner">
+    <span class="badge">Найдите ценность</span>
+    <div class="steps" id="steps">
+      <div class="step" data-s="0"><span class="dot"></span>Вводная</div>
+      <div class="step" data-s="1"><span class="dot"></span>Ваше решение</div>
+      <div class="step" data-s="2"><span class="dot"></span>Что скрыто</div>
+      <div class="step" data-s="3"><span class="dot"></span>Вердикт</div>
+      <div class="step" data-s="4"><span class="dot"></span>Поворот</div>
+      <div class="step" data-s="5"><span class="dot"></span>Почему гниёт</div>
+      <div class="step" data-s="6"><span class="dot"></span>Профинансировать</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ACT 0 — BRIEF -->
+  <section class="act show" data-act="0">
+    <p class="kicker">Воркшоп · Проблема невидимой ценности</p>
+    <h1 class="title">Найдите<br/>ценность.</h1>
+    <p class="lead">Через мгновение вы увидите одностраничный обзор за Q3 для команды, которая запустила AI-пилот. Вы — в комитете по финансированию. У вас примерно 90 секунд на этот документ, прежде чем зал проголосует — пилоту жить или умереть.</p>
+    <p class="lead">Ваша задача — та, что вы выполняете на самом деле: <span class="em">прочитать цифры и принять решение.</span> Никаких подвохов в постановке — это обычный документ, из тех, что приходят к вам в почту каждый квартал.</p>
+
+    <div class="panel" style="padding:22px 24px; margin:24px 0 6px; max-width:620px;">
+      <h3 style="margin-bottom:10px;">Перед стартом — сделайте это своим</h3>
+      <p style="margin:0 0 16px;">Чей голос звучит у вас в голове, когда вы защищаете строку бюджета? Впишите это имя. Документ, который вы соберёте в конце, адресован именно ему.</p>
+      <div class="field" style="margin:0;">
+        <label for="cfoName">Ваш CFO / человек, который распоряжается бюджетом</label>
+        <input type="text" id="cfoName" placeholder="напр. Марина" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="teamName">Ваша реальная команда, которая пилотирует AI (необязательно)</label>
+        <input type="text" id="teamName" placeholder="напр. Growth, Платежи, ваша команда…" autocomplete="off" />
+      </div>
+      <p class="priv" style="margin-top:16px;">🔒 Остаётся в этом браузере. Никуда не отправляется.</p>
+    </div>
+
+    <div class="note facilitator">ФАСИЛИТАТОР · на экране. Прочитайте вводную вслух. Пусть каждый откроет слайдер на своём устройстве (или используйте live-опрос). Затем переходите дальше. <span class="ru">«Вы в комитете. Питч уже был. Решаете — финансируем дальше или режем.»</span></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" data-go="1">Открыть документ <span class="arrow">→</span></button>
+    </div>
+  </section>
+
+  <!-- ACT 1 — THE PACKET + PREDICTION -->
+  <section class="act" data-act="1">
+    <p class="kicker">Обзор финансирования за Q3 · решайте сейчас</p>
+    <h2>Создал ли AI-пилот ценность?</h2>
+    <p class="lead" style="margin-bottom:24px;">Прочитайте. Затем сделайте две вещи и зафиксируйте: поставьте оценку и кликните по той <span class="em">единственной цифре</span> в документе, которая её сильнее всего оправдывает. После отправки всё блокируется. Назад дороги нет — в этом и смысл.</p>
+
+    <div class="packet" id="packet">
+      <div class="packet-head">
+        <div>
+          <p class="packet-title" id="pkTeam">Команда Aurora — обзор за Q3</p>
+          <p class="packet-sub">8 человек · AI-пилот, полный квартал · Подготовлено для комитета по финансированию Q3</p>
+        </div>
+        <div class="stamp" id="pkStamp">Продление<br/>на рассмотрении</div>
+      </div>
+      <div class="packet-body">
+        <p class="narr" id="pkNarr">
+          Aurora выпустила <span class="num">3</span> фичи из роадмапа за квартал и потратила <span class="num">~$140k</span> на AI-пилот (лицензии + настройка). Выручка осталась практически <span class="num">без движения (+1.2%)</span>. Было <span class="num">2</span> продакшен-инцидента. NPS немного сдвинулся. Время цикла улучшилось. Внедрение AI-инструментов, по собственному опросу команды, выглядит слабым.
+          <br/><br/>Вопрос комитета прямой: <span class="em" id="pkQ">мы потратили $140k — что мы реально получили? Продлеваем или режем?</span>
+        </p>
+
+        <div class="metrics" id="metrics"><!-- injected --></div>
+
+        <div class="note facilitator" style="margin-top:22px; margin-bottom:0;">ФАСИЛИТАТОР · Дайте им ~90 секунд. Следите, как зал сходится на НИЗКОЙ оценке. <span class="ru">«Не совещайтесь. Ваша личная оценка. Поставили — зафиксировали.»</span></div>
+      </div>
+    </div>
+
+    <div class="console" id="console">
+      <div class="console-card">
+        <p class="qlabel">Ваша оценка</p>
+        <p class="qhint">Создал ли пилот ценность, ради которой стоит продлевать? 0 = чистая трата · 100 = явно стоил каждого рубля.</p>
+        <div class="slider-val mono"><span id="sliderNum">50</span><span class="of"> / 100</span></div>
+        <input type="range" id="slider" min="0" max="100" value="50" />
+        <div class="scale-ends"><span>0 · режем</span><span>100 · финансируем</span></div>
+        <div class="pick-readout" id="pickReadout">
+          Теперь кликните по той <span class="picked">единственной цифре</span> в документе выше, которая сильнее всего оправдывает вашу оценку.
+        </div>
+      </div>
+      <div class="console-card">
+        <p class="qlabel">Одна строка обоснования <span style="font-weight:400; color:var(--ink-soft); font-size:13px;">(необязательно)</span></p>
+        <p class="qhint">Своими словами — почему такая оценка?</p>
+        <div class="field" style="margin-top:0;">
+          <textarea id="reason" rows="4" placeholder="напр. «Выручка без движения после $140k. Два инцидента. Внедрение слабое. Сложно оправдать продление.»"></textarea>
+        </div>
+        <div class="lock-msg" id="lockMsg" style="visibility:hidden;">⚠ Отправка зафиксирует вашу оценку и выбранную цифру.</div>
+        <div class="btn-row" style="margin-top:18px;">
+          <button class="btn btn-primary" id="submitBtn" disabled>Зафиксировать решение <span class="arrow">→</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT 2 — REVEAL -->
+  <section class="act" data-act="2">
+    <p class="kicker">Тот же документ · слой, которого не было на странице</p>
+    <h2>Теперь посмотрите ещё раз.</h2>
+    <p class="lead">Вы не упустили ничего, что мог бы заметить внимательный читатель. Ценность была реальной — её просто не <span class="em">напечатали</span>. Вот контрфактический слой — та часть, которую не показывает ни один квартальный отчёт: что <span class="em">не</span> случилось и почему «без движения» — это и была победа.</p>
+
+    <div class="packet" id="packet2">
+      <div class="packet-head">
+        <div>
+          <p class="packet-title" id="pkTeam2">Команда Aurora — обзор за Q3</p>
+          <p class="packet-sub" style="color:var(--teal-deep);">Контрфактический слой раскрыт · то, чего не видит P&amp;L</p>
+        </div>
+        <div class="stamp" id="pkStamp2">Контрфакт<br/>раскрыт</div>
+      </div>
+      <div class="packet-body">
+        <div class="metrics" id="metrics2"><!-- injected --></div>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:24px;">Каждая бирюзовая заметка выше — это ценность, которая <span class="em teal">случилась</span> и которую не могла унести ни одна строка исходного документа. Две коралловые заметки — это ловушки: ровно те цифры, за которые хватаются умные управленцы, чтобы аргументировать <span class="coral">«режем».</span></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" data-go="3">Так какую оценку стоило поставить? <span class="arrow">→</span></button>
+    </div>
+  </section>
+
+  <!-- ACT 3 — VERDICT -->
+  <section class="act" data-act="3">
+    <p class="kicker">Ваше решение рядом с правдой</p>
+    <h2>Вы — опытный управленец. И всё равно поставили низкую оценку.</h2>
+    <p class="lead">Поставьте эти две цифры рядом. Разрыв — не от недостатка знаний. Он структурный: ценность была большой, реальной и <span class="em">прямо в комнате</span> — но почти ничего из неё не могло попасть на ту страницу, что вам вручили.</p>
+
+    <div class="verdict">
+      <div class="v-you">
+        <p class="v-head">Вы оценили</p>
+        <div class="v-big mono" id="vYou">22</div>
+        <p class="v-cap" id="vYouCap">…а цифра, за которую вы ухватились ради обоснования, была именно той, что для этого и создана. <span id="vPickLine"></span></p>
+      </div>
+      <div class="v-truth">
+        <p class="v-head">Создано защитимой ценности</p>
+        <div class="v-big mono">~74</div>
+        <p class="v-cap">Посчитано консервативно, в деньгах, которые уважает CFO:</p>
+        <div class="ledger">
+          <div class="ledger-row"><span>2 предотвращённых инцидента · по 3 инж-недели по базовой ставке</span><span class="v">+ $58k</span></div>
+          <div class="ledger-row"><span>Поглощено 30% объёма работ без расширения штата</span><span class="v">+ $90k</span></div>
+          <div class="ledger-row"><span>Время цикла 11→9 дней (реинвестировано)</span><span class="v">+ $40k</span></div>
+          <div class="ledger-row"><span>Снижены риски миграции на следующий год</span><span class="v">защищает FY+1</span></div>
+          <div class="ledger-row ledger-total"><span>против затрат на пилот $140k</span><span class="v">≈ 1.9× возврат</span></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="lead" style="margin-top:28px;">Это не история о вашей невнимательности. <span class="em">95% AI-пилотов показывают нулевой измеримый эффект на P&amp;L</span> (MIT, 2025) — не потому, что они ничего не сделали, а потому, что у сделанного нет своей строки. Поэтому их режут. Вы только что прочувствовали, как именно это происходит, изнутри.</p>
+
+    <div class="big-stat">
+      <div class="bs"><div class="n">95%</div><div class="l">AI-пилотов не дают измеримого эффекта на P&amp;L (MIT, 2025)</div></div>
+      <div class="bs"><div class="n">57–59%</div><div class="l">людей скрывают, что используют AI — поэтому внедрение читается как провал</div></div>
+      <div class="bs"><div class="n t">~29%</div><div class="l">организаций вообще видят чёткий сигнал ROI</div></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" data-go="4">Есть поворот ещё хуже <span class="arrow">→</span></button>
+    </div>
+  </section>
+
+  <!-- ACT 4 — THE TWIST -->
+  <section class="act" data-act="4">
+    <p class="kicker">Контринтуитивная часть</p>
+    <h2>Чем лучше AI, тем невидимее его ценность.</h2>
+    <p class="lead">Предотвращённый инцидент не оставляет следа. Поглощённый объём работ выглядит как топтание на месте. Баг, пойманный до релиза, — это не-событие. Так команда, которая делает это <span class="em">лучше всех</span>, выдаёт самое чистое на вид «ничего не произошло» — и самый защитимый на вид повод снять финансирование. Успех и тишина — это одно и то же событие.</p>
+
+    <div class="twist-graph">
+      <div class="tg-axis"><span>СЛАБОЕ исполнение</span><span>СОЗДАНО ЦЕННОСТИ →</span><span>СИЛЬНОЕ исполнение</span></div>
+      <div class="tg-bars" id="twistBars"><!-- injected --></div>
+      <div class="tg-legend">
+        <span><span class="sw" style="background:repeating-linear-gradient(45deg,#cfe9e2,#cfe9e2 5px,#c3e4dc 5px,#c3e4dc 10px);"></span> Ценность, которая видна в P&amp;L</span>
+        <span><span class="sw" style="background:var(--coral);"></span> Ценность реальная, но невидимая (предотвращено / поглощено)</span>
+      </div>
+    </div>
+
+    <p class="lead"><span class="hl-c">По мере того как исполнение улучшается, коралловая часть растёт, а видимая — сжимается.</span> Урок в следующем: <span class="em">этим нельзя управлять, выявляя ценность задним числом.</span> К тому моменту, когда вы ищете её в квартальном отчёте, она уже невидима и уже под угрозой. Единственный работающий ход — выше по течению.</p>
+
+    <div class="note">Решение — не более удачный дашборд. Решение в том, чтобы <span class="em">до начала работы</span> определить, какой контрфакт вы будете измерять, и <span class="em">кто отвечает за то, чтобы он был правдой.</span></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" data-go="5">Значит, измерять? <span class="arrow">→</span></button>
+    </div>
+  </section>
+
+  <!-- ACT 5 — WHY IT ROTS (binding constraint) -->
+  <section class="act" data-act="5">
+    <p class="kicker">Настоящее ограничение — пережило состязательную проверку на опровержение</p>
+    <h2>Даже измеряемая ценность гниёт — потому что поддерживать её правдой не входит ни в чью оплачиваемую работу.</h2>
+    <p class="lead">Допустим, вы всё-таки измеряете контрфакт. Общий «мозг команды» — документ, метрика, eval, который доказывает, что пилот работает. Вот что на самом деле его убивает. Не отсутствие ценности. <span class="em">Отсутствие владельца.</span></p>
+
+    <div class="bc-grid">
+      <div class="bc-card rot">
+        <h3 class="coral">Всё схлопывается на одного героя</h3>
+        <p>Проверить, что выдача AI действительно верна, стоит примерно столько же, сколько её произвести — результат правдоподобен-но-возможно-ошибочен, без встроенного сигнала истины. (В одном реальном случае AI пометил <span class="em">корректный</span> отчёт как «с багом».) Эта нагрузка по проверке ложится на одного человека с максимальным контекстом.</p>
+        <span class="bc-stat">Bus-factor = 1 · в эталонной команде в общий мозг коммитит лишь 1 из 5</span>
+      </div>
+      <div class="bc-card rot">
+        <h3 class="coral">И он устаревает</h3>
+        <p>Когда за актуальность отвечают все, не отвечает никто. Документ отрывается от реальности, ему перестают доверять, и невидимая ценность тихо снова становится недоказуемой — ровно тогда, когда её нужно защищать.</p>
+        <span class="bc-stat">Ключевой документ 22 дня был неактуальным — во время активной ставки, которая от него зависела</span>
+      </div>
+    </div>
+
+    <h3 style="margin:30px 0 4px; font-family:var(--serif); font-size:24px;">Решение — три названных вещи, установленные <span class="teal">до</span> начала работы:</h3>
+    <div class="bc-grid">
+      <div class="bc-card fix">
+        <h3 class="teal">1 · Названный, профинансированный владелец</h3>
+        <p>Не «команда». Один человек, официально, в чьи обязанности входит поддерживать контрфакт правдой. Поддержка — это работа; у работы должны быть имя и бюджет.</p>
+      </div>
+      <div class="bc-card fix">
+        <h3 class="teal">2 · Явные правила вклада</h3>
+        <p>Чтобы это был не один герой. Кто что обновляет, когда и что значит «готово» — чтобы bus-factor поднялся выше 1, а мозг оставался свежим по замыслу.</p>
+      </div>
+      <div class="bc-card fix" style="grid-column:1 / -1;">
+        <h3 class="teal">3 · Не-замкнутый eval с внешней опорной истиной</h3>
+        <p>Нельзя позволять AI проверять собственное домашнее задание. Контрфакту нужен сигнал истины <span class="em">извне</span> системы — holdout, выборочная проверка человеком, реальный результат — иначе «оно работает» — это просто уверенное повествование.</p>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-teal" data-go="6">Теперь профинансируйте пилот заново <span class="arrow">→</span></button>
+    </div>
+  </section>
+
+  <!-- ACT 6 — RE-FUND IT (artifact) -->
+  <section class="act" data-act="6">
+    <p class="kicker">Артефакт, с которым вы уходите</p>
+    <h2>Перепишите документ в тот, который финансируют — и за который отвечают.</h2>
+    <p class="lead">Тот же пилот. Другая страница. Напишите тот one-pager, который вы хотели бы видеть на столе комитета, — тот, что делает ценность <span class="em">видимой до квартала</span> и называет, кто поддерживает её правдой. Заполните его для <span class="em" id="cfoTarget">вашего CFO</span>. Он собирается вживую справа. Скачайте его; он никогда не покидает ваш браузер.</p>
+
+    <div class="builder">
+      <div class="build-form">
+        <div class="field">
+          <label for="f_owner">1 · Названный, профинансированный владелец AI-ценности</label>
+          <input type="text" id="f_owner" placeholder="Имя человека + % его времени, профинансированный под это" autocomplete="off" />
+          <div class="why">Убивает bus-factor = 1. У поддержки теперь есть имя и строка бюджета.</div>
+        </div>
+        <div class="field">
+          <label for="f_counter">2 · Контрфакт, который вы измерите заранее</label>
+          <textarea id="f_counter" rows="3" placeholder="напр. Предотвращённые инциденты (база 2/квартал × 3 инж-недели) + поглощённый объём при неизменном штате — отслеживается еженедельно, а не обнаруживается в Q4."></textarea>
+          <div class="why">Определите, как выглядит «невидимая ценность», ДО работы, чтобы она не растворилась в «без движения».</div>
+        </div>
+        <div class="field">
+          <label for="f_rules">3 · Правила вклада в общий мозг</label>
+          <textarea id="f_rules" rows="3" placeholder="напр. Каждое выпущенное изменение фиксирует свой контрфакт в CLAUDE.md; еженедельный 15-мин обзор; владелец курирует, коммитят 2+ человека."></textarea>
+          <div class="why">Чтобы свежесть была заложена в дизайн, а не держалась на героизме. Больше одного коммитера.</div>
+        </div>
+        <div class="field">
+          <label for="f_eval">4 · Не-замкнутый eval (внешняя опорная истина)</label>
+          <textarea id="f_eval" rows="2" placeholder="напр. Ежемесячная выборочная проверка человеком 10 выдач AI против реальных результатов; holdout, который AI никогда не видит."></textarea>
+          <div class="why">AI не может проверять собственное домашнее задание. Истина должна приходить извне цикла.</div>
+        </div>
+        <div class="field">
+          <label for="f_ask">5 · Запрос</label>
+          <textarea id="f_ask" rows="2" placeholder="напр. Продлить пилот + профинансировать 20% времени владельца. Точка решения: реестр контрфактов пересматривается на закрытии Q4."></textarea>
+          <div class="why">Конкретное решение и точка контроля, которая его подтверждает.</div>
+        </div>
+      </div>
+
+      <div class="preview" id="preview">
+        <div class="pv-head">
+          <span class="pv-title">One-pager для финансирования</span>
+          <span class="stamp funded" id="pvStamp">Черновик</span>
+        </div>
+        <div class="pv-block"><div class="pv-k">Кому</div><div class="pv-v" id="pv_to">вашему CFO</div></div>
+        <div class="pv-block"><div class="pv-k">Тема · пилот</div><div class="pv-v" id="pv_team">Команда Aurora — продление AI-пилота</div></div>
+        <div class="pv-block"><div class="pv-k">Создано ценности (контрфакт, консервативно)</div><div class="pv-v">2 предотвращённых инцидента (~$58k) · поглощено 30% объёма при неизменном штате (~$90k) · цикл 11→9д · риски миграции снижены. ≈ 1.9× на $140k.</div></div>
+        <div class="pv-block"><div class="pv-k">1 · Владелец ценности</div><div class="pv-v empty" id="pv_owner">— имя + профинансированный % —</div></div>
+        <div class="pv-block"><div class="pv-k">2 · Контрфакт измеряется заранее</div><div class="pv-v empty" id="pv_counter">— что мы измеряем до работы —</div></div>
+        <div class="pv-block"><div class="pv-k">3 · Правила вклада</div><div class="pv-v empty" id="pv_rules">— как общий мозг остаётся свежим —</div></div>
+        <div class="pv-block"><div class="pv-k">4 · Не-замкнутый eval</div><div class="pv-v empty" id="pv_eval">— внешняя опорная истина —</div></div>
+        <div class="pv-block"><div class="pv-k">5 · Запрос</div><div class="pv-v empty" id="pv_ask">— решение + точка контроля —</div></div>
+
+        <div class="checklist" style="border-top:1px solid var(--line-soft); margin-top:8px; padding-top:14px;">
+          <div class="chk" data-chk="owner"><span class="box">✓</span> У ценности есть названный, профинансированный владелец (bus-factor &gt; 1)</div>
+          <div class="chk" data-chk="counter"><span class="box">✓</span> Контрфакт определён заранее, а не выявлен потом</div>
+          <div class="chk" data-chk="rules"><span class="box">✓</span> Свежесть заложена в дизайн, а не держится на героизме</div>
+          <div class="chk" data-chk="eval"><span class="box">✓</span> У eval есть внешняя опорная истина</div>
+          <div class="chk" data-chk="ask"><span class="box">✓</span> Есть конкретный запрос + точка решения</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-teal" id="downloadBtn">↓ Скачать мой one-pager</button>
+      <button class="btn btn-ghost" data-go="1">Запустить эксперимент заново</button>
+    </div>
+
+    <div class="foot">
+      <p style="margin:0 0 10px;"><span class="em">Что вы почувствовали сегодня:</span> ценность была реальной, и вы всё равно проголосовали за то, чтобы её срезать, — потому что она структурно невидима и потому что поддерживать её доказуемой не входит ни в чьи обязанности, пока вы не сделаете это чьей-то задачей. Это не чинится более удачным дашбордом. Это чинится именем, правилом и честным eval — установленными до начала работы.</p>
+      <p class="ru" style="margin:0;">«Ценность была в комнате. Её не урезали из-за того, что её не было — её урезали из-за того, что её никто не показал и никто за неё не отвечал.»</p>
+      <p class="priv" style="margin-top:14px;">🔒 Всё, что вы напечатали, осталось в этом браузере. Никаких сетевых запросов. Закройте вкладку — и всё исчезнет.</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- packet data ----------
+  // metric id, label, value, delta text, delta class, isTrap (the numbers smart people grab),
+  // reveal label + reveal copy (the counterfactual layer)
+  var METRICS = [
+    { id:"rev", label:"Выручка", value:"+1.2%", delta:"≈ без движения к Q2", dcls:"flat", trap:true,
+      rl:"Что на самом деле скрыло «без движения»",
+      reveal:"Команда поглотила <b>30% прироста объёма работ</b> без расширения штата. Удержать выручку без движения под такой нагрузкой и БЫЛО победой — это просто выглядит как топтание на месте.", was:"trap" },
+    { id:"inc", label:"Прод-инциденты", value:"2", delta:"P2 · как в прошлом квартале", dcls:"bad", trap:true,
+      rl:"Чего вы не видите: те, что не случились",
+      reveal:"AI-ревью поймало <b>ещё 2</b> до релиза. Базовый уровень был ~4/квартал по ~3 инж-недели каждый. Два предотвращённых ≈ <b>$58k</b> работы, которая так и не появилась, — потому что предотвращённые инциденты не оставляют следа.", was:"trap" },
+    { id:"spend", label:"Затраты на пилот", value:"$140k", delta:"лицензии + настройка", dcls:"bad", trap:false,
+      rl:"Что это купило",
+      reveal:"Против консервативного, CFO-уровня реестра контрфактов на <b>~$188k</b> созданной/защищённой ценности — примерно <b>1.9×</b> возврат. Затраты были единственной цифрой с чистой строкой.", was:"good" },
+    { id:"feat", label:"Выпущено фич", value:"3", delta:"по роадмапу", dcls:"flat", trap:false,
+      rl:"Производительность на человека",
+      reveal:"3 фичи <b>плюс</b> поглощённый объём — те же 8 человек. Выработка на инженера выросла; строка штата не сдвинулась, поэтому прирост невидим на оргсхемах.", was:"good" },
+    { id:"nps", label:"NPS", value:"41 → 43", delta:"+2", dcls:"flat", trap:false,
+      rl:"Качество устояло под нагрузкой",
+      reveal:"NPS <b>вырос</b>, пока команда выпускала на 30% больше объёма. Обычно всплески объёма бьют по удовлетворённости. Качество устояло — тихий сигнал, что система чисто поглотила нагрузку.", was:"good" },
+    { id:"cycle", label:"Время цикла", value:"11 → 9д", delta:"−2 дня", dcls:"good", trap:false,
+      rl:"Куда ушло сэкономленное время",
+      reveal:"−2 дня на фичу не положили в карман — их реинвестировали в <b>миграцию платформы</b>, которая снижает риски роадмапа следующего года. Ценность ушла в FY+1, в этом квартале невидима.", was:"good" },
+    { id:"adopt", label:"Внедрение AI (опрос)", value:"23%", delta:"«использую ежедневно», самоотчёт", dcls:"bad", trap:false,
+      rl:"Разрыв из-за страха",
+      reveal:"Логи инструментов показывают <b>57% использовали AI ежедневно</b>. Люди занижали в опросе — 57–59% скрывают использование AI. Реальное внедрение выглядело как провал из-за страха, а не из-за фактов.", was:"good" }
+  ];
+
+  // ---------- state ----------
+  var state = { rating:50, pick:null, locked:false, reason:"", cfo:"", team:"" };
+
+  // ---------- helpers ----------
+  function $(s,r){ return (r||document).querySelector(s); }
+  function $all(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+
+  var acts = $all('.act');
+  var stepEls = $all('#steps .step');
+
+  function showAct(n){
+    acts.forEach(function(a){
+      a.classList.toggle('show', String(n) === a.getAttribute('data-act'));
+    });
+    stepEls.forEach(function(s){
+      var si = parseInt(s.getAttribute('data-s'),10);
+      s.classList.toggle('active', si === n);
+      s.classList.toggle('done', si < n);
+    });
+    window.scrollTo({top:0, behavior:'smooth'});
+    if(n === 2) renderReveal();
+    if(n === 3) renderVerdict();
+    if(n === 4) renderTwist();
+    if(n === 6) syncPreview();
+  }
+
+  // wire data-go buttons
+  $all('[data-go]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var t = parseInt(b.getAttribute('data-go'),10);
+      if(t === 1 && b.getAttribute('data-go') === "1" && state.locked && b.classList.contains('btn-ghost')){
+        // "Re-run" => reset
+        resetExperiment();
+      }
+      showAct(t);
+    });
+  });
+
+  // ---------- ACT 0 inputs ----------
+  $('#cfoName').addEventListener('input', function(e){
+    state.cfo = e.target.value.trim();
+  });
+  $('#teamName').addEventListener('input', function(e){
+    state.team = e.target.value.trim();
+    var label = state.team ? ("Команда " + state.team) : "Команда Aurora";
+    $('#pkTeam').textContent = label + " — обзор за Q3";
+    $('#pkTeam2').textContent = label + " — обзор за Q3";
+    $('#pv_team').textContent = label + " — продление AI-пилота";
+  });
+
+  // ---------- ACT 1: render packet metrics (interactive) ----------
+  function metricCard(m, idx, withReveal){
+    var el = document.createElement('div');
+    el.className = 'metric' + (m.was==='trap' && withReveal ? '' : '');
+    el.setAttribute('data-id', m.id);
+    var pick = withReveal ? '' : '<span class="pick-tag">моя цифра</span>';
+    var rev = withReveal ? ('<div class="reveal"><span class="rl">'+m.rl+'</span>'+m.reveal+'</div>') : '';
+    el.innerHTML =
+      pick +
+      '<div class="m-label">'+m.label+'</div>'+
+      '<div class="m-value">'+m.value+'</div>'+
+      '<div class="m-delta '+m.dcls+'">'+m.delta+'</div>'+
+      rev;
+    return el;
+  }
+
+  var metricsWrap = $('#metrics');
+  METRICS.forEach(function(m, i){
+    var el = metricCard(m, i, false);
+    el.addEventListener('click', function(){
+      if(state.locked) return;
+      $all('.metric', metricsWrap).forEach(function(x){ x.classList.remove('selected'); });
+      el.classList.add('selected');
+      state.pick = m.id;
+      var ro = $('#pickReadout');
+      ro.innerHTML = 'Выбранная цель: <span class="picked">'+m.label+' · '+m.value+'</span>. Измените или зафиксируйте решение.';
+      updateSubmit();
+    });
+    metricsWrap.appendChild(el);
+  });
+
+  // slider
+  var slider = $('#slider');
+  slider.addEventListener('input', function(){
+    if(state.locked){ slider.value = state.rating; return; }
+    state.rating = parseInt(slider.value,10);
+    $('#sliderNum').textContent = state.rating;
+    updateSubmit();
+  });
+  $('#reason').addEventListener('input', function(e){ state.reason = e.target.value; });
+
+  function updateSubmit(){
+    var ok = (state.pick !== null);
+    $('#submitBtn').disabled = !ok;
+    $('#lockMsg').style.visibility = ok ? 'visible' : 'hidden';
+  }
+
+  $('#submitBtn').addEventListener('click', function(){
+    if(state.pick === null) return;
+    state.locked = true;
+    slider.disabled = true;
+    $('#reason').disabled = true;
+    $all('.metric', metricsWrap).forEach(function(x){ x.classList.add('locked'); });
+    showAct(2);
+  });
+
+  // ---------- ACT 2: reveal layer ----------
+  var revealRendered = false;
+  function renderReveal(){
+    if(revealRendered) return;
+    revealRendered = true;
+    var wrap = $('#metrics2');
+    METRICS.forEach(function(m, i){
+      var el = metricCard(m, i, true);
+      if(m.was === 'trap') el.classList.add('was-trap');
+      // mark the user's pick
+      if(state.pick === m.id){
+        el.classList.add('selected');
+        var tag = document.createElement('span');
+        tag.className = 'pick-tag';
+        tag.style.opacity = 1; tag.style.transform = 'scale(1)';
+        tag.style.background = (m.was==='trap') ? 'var(--coral-deep)' : 'var(--teal-deep)';
+        tag.textContent = 'вы выбрали это';
+        el.insertBefore(tag, el.firstChild);
+      }
+      wrap.appendChild(el);
+      // staggered reveal, deterministic by index
+      (function(node, delay){
+        setTimeout(function(){ node.classList.add('revealed'); }, 220 + delay*150);
+      })(el, i);
+    });
+  }
+
+  // ---------- ACT 3: verdict ----------
+  function renderVerdict(){
+    $('#vYou').textContent = state.rating;
+    var picked = null;
+    for(var i=0;i<METRICS.length;i++){ if(METRICS[i].id === state.pick) picked = METRICS[i]; }
+    var line = '';
+    if(picked){
+      if(picked.trap){
+        line = 'Вы кликнули <b>'+picked.label+' · '+picked.value+'</b> — одну из двух цифр, сконструированных так, чтобы читаться как «режем». Это была ловушка, и честная: именно за неё хватается строгий рецензент.';
+      } else if(picked.id === 'spend'){
+        line = 'Вы кликнули <b>Затраты на пилот · $140k</b> — стоимость. Единственная цифра с чистой строкой была той, что аргументирует против пилота.';
+      } else {
+        line = 'Вы кликнули <b>'+picked.label+' · '+picked.value+'</b> — даже позитивный сигнал прочитался как «недостаточно», потому что у крупных побед вообще не было строки.';
+      }
+    }
+    $('#vPickLine').innerHTML = line;
+    // soften the headline if they rated high
+    var cap = $('#vYouCap');
+    if(state.rating >= 60){
+      cap.innerHTML = 'Вы оценили щедро — большинство в зале не станет. ' + line + ' Структурная проблема остаётся: у аргумента «срезать» были чистые цифры; у аргумента «сохранить» — ни одной.';
+    } else {
+      cap.innerHTML = line;
+    }
+  }
+
+  // ---------- ACT 4: twist bars ----------
+  var twistRendered = false;
+  function renderTwist(){
+    if(twistRendered) return;
+    twistRendered = true;
+    var data = [
+      { cap:"Слабая команда", visible:34, invisible:10 },
+      { cap:"Средняя команда", visible:30, invisible:34 },
+      { cap:"Сильная команда (Aurora)", visible:22, invisible:64 },
+      { cap:"Элитная команда", visible:14, invisible:92 }
+    ];
+    var wrap = $('#twistBars');
+    var maxTotal = 0;
+    data.forEach(function(d){ maxTotal = Math.max(maxTotal, d.visible + d.invisible); });
+    data.forEach(function(d, i){
+      var col = document.createElement('div');
+      col.className = 'tg-col';
+      var totalPct = ((d.visible + d.invisible) / maxTotal) * 100;
+      var stack = document.createElement('div');
+      stack.className = 'tg-stack';
+      stack.style.height = '0%';
+      var visShare = d.visible / (d.visible + d.invisible) * 100;
+      var invShare = 100 - visShare;
+      stack.innerHTML =
+        '<div class="tg-visible" style="height:'+visShare+'%"></div>'+
+        '<div class="tg-invisible" style="height:'+invShare+'%"></div>';
+      var cap = document.createElement('div');
+      cap.className = 'tg-cap';
+      cap.textContent = d.cap;
+      col.appendChild(stack);
+      col.appendChild(cap);
+      wrap.appendChild(col);
+      (function(node, h, delay){
+        setTimeout(function(){ node.style.height = h + '%'; }, 150 + delay*180);
+      })(stack, totalPct, i);
+    });
+  }
+
+  // ---------- ACT 6: one-pager preview ----------
+  var FIELDS = [
+    { input:"#f_owner",   pv:"#pv_owner",   chk:"owner" },
+    { input:"#f_counter", pv:"#pv_counter", chk:"counter" },
+    { input:"#f_rules",   pv:"#pv_rules",   chk:"rules" },
+    { input:"#f_eval",    pv:"#pv_eval",    chk:"eval" },
+    { input:"#f_ask",     pv:"#pv_ask",     chk:"ask" }
+  ];
+
+  function syncPreview(){
+    // CFO targeting
+    var cfo = state.cfo || "вашему CFO";
+    $('#pv_to').textContent = cfo;
+    $('#cfoTarget').textContent = state.cfo ? state.cfo : "вашего CFO";
+    var teamLabel = state.team ? ("Команда " + state.team) : "Команда Aurora";
+    $('#pv_team').textContent = teamLabel + " — продление AI-пилота";
+
+    var filled = 0;
+    FIELDS.forEach(function(f){
+      var v = $(f.input).value.trim();
+      var pv = $(f.pv);
+      if(v){
+        pv.textContent = v;
+        pv.classList.remove('empty');
+        filled++;
+        $('.chk[data-chk="'+f.chk+'"]').classList.add('on');
+      } else {
+        pv.classList.add('empty');
+        $('.chk[data-chk="'+f.chk+'"]').classList.remove('on');
+      }
+    });
+    var st = $('#pvStamp');
+    if(filled === FIELDS.length){ st.textContent = 'Можно финансировать'; }
+    else if(filled > 0){ st.textContent = filled + '/5 готово'; }
+    else { st.textContent = 'Черновик'; }
+  }
+
+  FIELDS.forEach(function(f){
+    $(f.input).addEventListener('input', syncPreview);
+  });
+
+  // ---------- download ----------
+  $('#downloadBtn').addEventListener('click', function(){
+    var cfo = state.cfo || "[CFO]";
+    var teamLabel = state.team ? ("Команда " + state.team) : "Команда Aurora";
+    function val(sel, fallback){ var v = $(sel).value.trim(); return v ? v : fallback; }
+    var lines = [
+      "ONE-PAGER ДЛЯ ФИНАНСИРОВАНИЯ — ПРОДЛЕНИЕ AI-ПИЛОТА",
+      "=====================================",
+      "",
+      "Кому:      " + cfo,
+      "Тема:      " + teamLabel + " — продление AI-пилота",
+      "",
+      "СОЗДАНО ЦЕННОСТИ (контрфакт, консервативно):",
+      "  - 2 предотвращённых инцидента (база, ~3 инж-недели каждый) ... ~$58k",
+      "  - 30% объёма поглощено при неизменном штате ................. ~$90k",
+      "  - Время цикла 11 -> 9 дней, реинвестировано ................. ~$40k",
+      "  - Снижены риски миграции платформы ......................... защищает FY+1",
+      "  => ~1.9x возврат на затраты пилота $140k.",
+      "",
+      "1. ВЛАДЕЛЕЦ ЦЕННОСТИ (названный + профинансированный):",
+      "   " + val('#f_owner', "[имя + профинансированный % его времени]"),
+      "",
+      "2. КОНТРФАКТ, ИЗМЕРЯЕМЫЙ ЗАРАНЕЕ:",
+      "   " + val('#f_counter', "[что мы измеряем ДО начала работы]"),
+      "",
+      "3. ПРАВИЛА ВКЛАДА В ОБЩИЙ МОЗГ:",
+      "   " + val('#f_rules', "[как он остаётся свежим; >1 коммитера]"),
+      "",
+      "4. НЕ-ЗАМКНУТЫЙ EVAL (внешняя опорная истина):",
+      "   " + val('#f_eval', "[как мы проверяем AI без того, чтобы AI оценивал сам себя]"),
+      "",
+      "5. ЗАПРОС:",
+      "   " + val('#f_ask', "[решение + точка контроля, которая его подтверждает]"),
+      "",
+      "-------------------------------------",
+      "Принцип: невидимая ценность не выявляется задним числом — она",
+      "измеряется заранее, и за неё ОТВЕЧАЕТ названный человек. Поддержка —",
+      "это работа; работе нужны имя и строка бюджета. Bus-factor должен быть > 1.",
+      "",
+      "Сгенерировано в браузере. Ничего никуда не отправлено."
+    ];
+    var blob = new Blob([lines.join("\n")], {type:"text/plain;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    var fnTeam = (state.team || "aurora").toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    a.download = "ai-pilot-funding-one-pager_" + fnTeam + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  });
+
+  // ---------- reset ----------
+  function resetExperiment(){
+    state.rating = 50; state.pick = null; state.locked = false; state.reason = "";
+    slider.disabled = false; slider.value = 50; $('#sliderNum').textContent = 50;
+    $('#reason').disabled = false; $('#reason').value = "";
+    $('#pickReadout').innerHTML = 'Теперь кликните по той <span class="picked">единственной цифре</span> в документе выше, которая сильнее всего оправдывает вашу оценку.';
+    $all('.metric', metricsWrap).forEach(function(x){ x.classList.remove('selected'); x.classList.remove('locked'); });
+    updateSubmit();
+  }
+
+  // init
+  showAct(0);
+})();
+</script>
+</body>
+</html>
